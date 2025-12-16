@@ -1,66 +1,121 @@
-import Image from "next/image";
-import styles from "./page.module.css";
+'use client';
+
+import { useState } from 'react';
+import { useRecipes } from '@/hooks/useRecipes';
+import { useSettings } from '@/hooks/useSettings';
+import RecipeTable from '@/components/RecipeTable';
+import RecipeModal from '@/components/RecipeModal';
+import SettingsModal from '@/components/SettingsModal';
+import { Recipe } from '@/types/types';
 
 export default function Home() {
+  const { recipes, isLoading, addRecipe, updateRecipe, deleteRecipe } = useRecipes();
+  const { settings, isLoading: settingsLoading, updateSettings, resetSettings } = useSettings();
+
+  const [isRecipeModalOpen, setIsRecipeModalOpen] = useState(false);
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [editingRecipe, setEditingRecipe] = useState<Recipe | null>(null);
+
+  const handleAddRecipe = () => {
+    setEditingRecipe(null);
+    setIsRecipeModalOpen(true);
+  };
+
+  const handleEditRecipe = (recipe: Recipe) => {
+    setEditingRecipe(recipe);
+    setIsRecipeModalOpen(true);
+  };
+
+  const handleDeleteRecipe = (id: string) => {
+    if (window.confirm('Bu tarifi silmek istediğinize emin misiniz?')) {
+      deleteRecipe(id);
+    }
+  };
+
+  const handleCloseRecipeModal = () => {
+    setIsRecipeModalOpen(false);
+    setEditingRecipe(null);
+  };
+
+  if (isLoading || settingsLoading) {
+    return (
+      <div className="app-container">
+        <div className="header">
+          <div className="header-title">
+            <span className="header-emoji">👩‍🍳</span>
+            <h1>İrem&apos;in Yemek Tarifleri</h1>
+          </div>
+        </div>
+        <div className="empty-state">
+          <div className="skeleton" style={{ width: '100%', height: '200px' }} />
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={styles.page}>
-      <main className={styles.main}>
-        <Image
-          className={styles.logo}
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className={styles.intro}>
-          <h1>To get started, edit the page.tsx file.</h1>
-          <p>
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <main className="app-container">
+      {/* Header */}
+      <header className="header">
+        <div className="header-title">
+          <span className="header-emoji">👩‍🍳</span>
+          <h1>İrem&apos;in Yemek Tarifleri</h1>
         </div>
-        <div className={styles.ctas}>
-          <a
-            className={styles.primary}
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <div className="header-actions">
+          <button
+            className="btn btn-ghost btn-icon"
+            onClick={() => setIsSettingsOpen(true)}
+            title="Ayarlar"
           >
-            <Image
-              className={styles.logo}
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className={styles.secondary}
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            ⚙️
+          </button>
         </div>
-      </main>
-    </div>
+      </header>
+
+      {/* Recipe Count */}
+      {recipes.length > 0 && (
+        <p style={{
+          color: 'var(--text-secondary)',
+          marginBottom: 'var(--spacing-lg)',
+          fontSize: 'var(--font-size-sm)'
+        }}>
+          📚 Toplam {recipes.length} tarif
+        </p>
+      )}
+
+      {/* Recipe Table/Cards */}
+      <RecipeTable
+        recipes={recipes}
+        onEdit={handleEditRecipe}
+        onDelete={handleDeleteRecipe}
+      />
+
+      {/* FAB Button */}
+      <button
+        className="fab"
+        onClick={handleAddRecipe}
+        title="Yeni Tarif Ekle"
+      >
+        +
+      </button>
+
+      {/* Recipe Modal */}
+      <RecipeModal
+        isOpen={isRecipeModalOpen}
+        onClose={handleCloseRecipeModal}
+        onSave={addRecipe}
+        onUpdate={updateRecipe}
+        editingRecipe={editingRecipe}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        settings={settings}
+        onUpdate={updateSettings}
+        onReset={resetSettings}
+      />
+    </main>
   );
 }
